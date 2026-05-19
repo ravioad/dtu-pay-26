@@ -1,0 +1,262 @@
+openapi: 3.1.0
+info:
+  title: DTU Pay - Customer Web Service
+  description: |
+    Customer Web Service for the DTU Pay system. This service handles customer registration,
+    token management, and customer-specific payment reports.
+  version: 1.0.0
+  contact:
+    name: Group 3
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Customers
+    description: Customer management operations
+  - name: Tokens
+    description: Token management operations
+  - name: Reports
+    description: Payment reporting operations
+
+paths:
+  /customers:
+    post:
+      tags:
+        - Customers
+      summary: Register a new customer
+      description: Registers a new customer in the DTU Pay system
+      operationId: registerCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterCustomerRequest'
+            example:
+              firstName: "Michael \"Don\""
+              lastName: "Corleone"
+              cprNumber: "000000-0001"
+              bankAccountId: "660e8400-e29b-41d4-a716-446655440002"
+      responses:
+        '201':
+          description: Customer successfully registered
+          headers:
+            Location:
+              description: URI of the created customer resource
+              schema:
+                type: string
+                format: uri
+          content:
+            text/plain:
+              schema:
+                type: string
+                format: uuid
+                description: Unique customer identifier
+              example: "550e8400-e29b-41d4-a716-446655440000"
+        '400':
+          description: Customer already exists
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: Error message
+              example: "Customer with CPR number \"<cpr-number>\" is already registered"
+
+  /customers/{id}:
+    delete:
+      tags:
+        - Customers
+      summary: Unregister a customer
+      description: Removes a customer from the DTU Pay system
+      operationId: unregisterCustomer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique identifier of the customer
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '204':
+          description: Customer successfully unregistered
+        '400':
+          description: Customer does not exist
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: Error message
+              example: "Customer with ID \"<customer-id>\" does not exist."
+
+  /customers/{id}/tokens:
+    post:
+      tags:
+        - Tokens
+      summary: Request payment tokens
+      description: Requests a specified number of payment tokens for a customer
+      operationId: getTokens
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique identifier of the customer
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: integer
+              description: Number of tokens to generate
+              minimum: 1
+              maximum: 5
+            example: 5
+      responses:
+        '201':
+          description: Tokens successfully generated
+          content:
+            application/json:
+              schema:
+                type: array
+                description: List of generated payment tokens
+                items:
+                  type: string
+                  format: uuid
+              example:
+                - "770e8400-e29b-41d4-a716-446655440005"
+                - "770e8400-e29b-41d4-a716-446655440006"
+                - "770e8400-e29b-41d4-a716-446655440007"
+                - "770e8400-e29b-41d4-a716-446655440008"
+                - "770e8400-e29b-41d4-a716-446655440009"
+        '400':
+          description: Invalid token request
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: Error message
+              examples:
+                multipleUnusedTokens:
+                  summary: More than one unused token exists
+                  value: "Cannot issue new tokens: More than one unused token exists"
+                tooManyTokens:
+                  summary: Request exceeds maximum allowed tokens
+                  value: "Cannot issue more than 5 tokens at once"
+                tooFewTokens:
+                  summary: Request below minimum allowed tokens
+                  value: "Cannot issue less than 1 token"
+
+  /customers/{id}/reports:
+    get:
+      tags:
+        - Reports
+      summary: Get customer payment report
+      description: Retrieves a report of all payments for a specific customer
+      operationId: getCustomerPaymentsReport
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique identifier of the customer
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPaymentReport'
+              example:
+                payments:
+                  - merchantId: "660e8400-e29b-41d4-a716-446655440001"
+                    customerTokenId: "770e8400-e29b-41d4-a716-446655440005"
+                    amount: 150
+                  - merchantId: "660e8400-e29b-41d4-a716-446655440002"
+                    customerTokenId: "770e8400-e29b-41d4-a716-446655440006"
+                    amount: 250
+                totalAmount: 400
+                numberOfPayments: 2
+
+components:
+  schemas:
+    RegisterCustomerRequest:
+      type: object
+      description: Request body for customer registration
+      required:
+        - firstName
+        - lastName
+        - cprNumber
+        - bankAccountId
+      properties:
+        firstName:
+          type: string
+          description: Customer's first name
+          example: "Michael \"Don\""
+        lastName:
+          type: string
+          description: Customer's last name
+          example: "Corleone"
+        cprNumber:
+          type: string
+          description: Danish CPR number (personal identification number)
+          example: "000000-0001"
+        bankAccountId:
+          type: string
+          description: Customer's bank account identifier
+          example: "660e8400-e29b-41d4-a716-446655440002"
+
+    CustomerPaymentReport:
+      type: object
+      description: Report containing customer-specific payments with aggregated statistics
+      required:
+        - payments
+        - totalAmount
+        - numberOfPayments
+      properties:
+        payments:
+          type: array
+          description: List of all payments made by this customer
+          items:
+            $ref: '#/components/schemas/CustomerPayment'
+        totalAmount:
+          type: integer
+          description: Sum of all payment amounts for this customer
+          example: 1500
+        numberOfPayments:
+          type: integer
+          description: Total count of payments made by this customer
+          example: 10
+    
+    CustomerPayment:
+      type: object
+      description: Individual payment record from customer perspective
+      required:
+        - merchantId
+        - customerTokenId
+        - amount
+      properties:
+        merchantId:
+          type: string
+          description: Unique identifier of the merchant who received the payment
+          format: uuid
+          example: "660e8400-e29b-41d4-a716-446655440001"
+        customerTokenId:
+          type: string
+          description: Token used for this payment
+          format: uuid
+          example: "770e8400-e29b-41d4-a716-446655440005"
+        amount:
+          type: integer
+          description: Payment amount
+          minimum: 1
+          example: 150

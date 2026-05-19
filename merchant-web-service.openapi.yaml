@@ -1,0 +1,263 @@
+openapi: 3.1.0
+info:
+  title: DTU Pay - Merchant Web Service
+  description: |
+    Merchant Web Service for the DTU Pay system. This service handles merchant registration,
+    payment initiation, and merchant-specific payment reports.
+  version: 1.0.0
+  contact:
+    name: Group 3
+
+servers:
+  - url: http://localhost:8081
+    description: Local development server
+
+tags:
+  - name: Merchants
+    description: Merchant management operations
+  - name: Payments
+    description: Payment operations for merchants
+  - name: Reports
+    description: Payment reporting operations
+
+paths:
+  /merchants:
+    post:
+      tags:
+        - Merchants
+      summary: Register a new merchant
+      description: Registers a new merchant in the DTU Pay system
+      operationId: registerMerchant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterMerchantRequest'
+            example:
+              firstName: "Antonio \"Scarface\" Raimundo"
+              lastName: "Montana"
+              cprNumber: "000000-0002"
+              bankAccountId: "660e8400-e29b-41d4-a716-446655440002"
+      responses:
+        '201':
+          description: Merchant successfully registered
+          headers:
+            Location:
+              description: URI of the created merchant resource
+              schema:
+                type: string
+                format: uri
+          content:
+            text/plain:
+              schema:
+                type: string
+                format: uuid
+                description: Unique merchant identifier
+              example: "660e8400-e29b-41d4-a716-446655440001"
+        '400':
+          description: Merchant already exists
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: Error message
+              example: "Merchant with CPR number \"<cpr-number>\" is already registered"
+
+  /merchants/{id}:
+    delete:
+      tags:
+        - Merchants
+      summary: Unregister a merchant
+      description: Removes a merchant from the DTU Pay system
+      operationId: unregisterMerchant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique identifier of the merchant
+          schema:
+            type: string
+            format: uuid
+          example: "660e8400-e29b-41d4-a716-446655440001"
+      responses:
+        '204':
+          description: Merchant successfully unregistered
+        '400':
+          description: Merchant does not exist
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: Error message
+              example: "Merchant with ID \"<merchant-id>\" does not exist."
+
+  /merchants/{id}/payments:
+    post:
+      tags:
+        - Payments
+      summary: Initiate a payment
+      description: Initiates a payment transaction from a customer to the merchant
+      operationId: initiatePayment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique identifier of the merchant
+          schema:
+            type: string
+            format: uuid
+          example: "660e8400-e29b-41d4-a716-446655440001"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayMerchantRequest'
+            example:
+              token: "770e8400-e29b-41d4-a716-446655440005"
+              amount: 150
+      responses:
+        '201':
+          description: Payment successfully initiated
+        '400':
+          description: Invalid payment request
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: Error message
+              examples:
+                amountMustBePositive:
+                  summary: Amount must be positive
+                  value: "Amount must be positive"
+                customerForTokenNotFound:
+                  summary: Customer for token not found
+                  value: "Customer for token not found"
+                tokenAlreadyUsed:
+                  summary: Token already used
+                  value: "Token already used"
+                tokenNotFound:
+                  summary: Token not found
+                  value: "Token not found"
+                merchantNotFound:
+                  summary: Merchant not found
+                  value: "merchant with id \"<merchant-id>\" is unknown"
+
+  /merchants/{id}/reports:
+    get:
+      tags:
+        - Reports
+      summary: Get merchant payment report
+      description: Retrieves a report of all payments for a specific merchant
+      operationId: getMerchantPaymentsReport
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique identifier of the merchant
+          schema:
+            type: string
+            format: uuid
+          example: "660e8400-e29b-41d4-a716-446655440001"
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantPaymentReport'
+              example:
+                payments:
+                  - customerTokenId: "770e8400-e29b-41d4-a716-446655440005"
+                    amount: 150
+                  - customerTokenId: "770e8400-e29b-41d4-a716-446655440006"
+                    amount: 250
+                totalAmount: 400
+                numberOfPayments: 2
+
+components:
+  schemas:
+    RegisterMerchantRequest:
+      type: object
+      description: Request body for merchant registration
+      required:
+        - firstName
+        - lastName
+        - cprNumber
+        - bankAccountId
+      properties:
+        firstName:
+          type: string
+          description: Merchant's first name
+          example: "Antonio \"Scarface\" Raimundo"
+        lastName:
+          type: string
+          description: Merchant's last name
+          example: "Montana"
+        cprNumber:
+          type: string
+          description: Danish CPR number (personal identification number)
+          example: "000000-0002"
+        bankAccountId:
+          type: string
+          description: Merchant's bank account identifier
+          example: "660e8400-e29b-41d4-a716-446655440002"
+
+    PayMerchantRequest:
+      type: object
+      description: Request body for initiating a payment
+      required:
+        - token
+        - amount
+      properties:
+        token:
+          type: string
+          description: Customer payment token
+          format: uuid
+          example: "770e8400-e29b-41d4-a716-446655440005"
+        amount:
+          type: integer
+          description: Payment amount in smallest currency unit (e.g., cents)
+          minimum: 1
+          example: 150
+
+    MerchantPaymentReport:
+      type: object
+      description: Report containing merchant-specific payments with aggregated statistics
+      required:
+        - payments
+        - totalAmount
+        - numberOfPayments
+      properties:
+        payments:
+          type: array
+          description: List of all payments for this merchant
+          items:
+            $ref: '#/components/schemas/MerchantPayment'
+        totalAmount:
+          type: integer
+          description: Sum of all payment amounts for this merchant
+          example: 1500
+        numberOfPayments:
+          type: integer
+          description: Total count of payments for this merchant
+          example: 10
+
+    MerchantPayment:
+      type: object
+      description: Individual payment record from merchant perspective
+      required:
+        - customerTokenId
+        - amount
+      properties:
+        customerTokenId:
+          type: string
+          description: Token used by the customer for this payment
+          format: uuid
+          example: "770e8400-e29b-41d4-a716-446655440005"
+        amount:
+          type: integer
+          description: Payment amount
+          minimum: 1
+          example: 150

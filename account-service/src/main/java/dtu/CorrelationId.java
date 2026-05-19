@@ -1,0 +1,10 @@
+package dtu;
+
+import java.util.UUID;
+
+public record CorrelationId(UUID id) {
+	public static CorrelationId generate() {
+		return new CorrelationId(UUID.randomUUID());
+	}
+}
+

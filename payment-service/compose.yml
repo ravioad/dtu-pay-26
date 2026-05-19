@@ -1,0 +1,7 @@
+services:
+  payment_service:
+    build: .
+    image: payment_service
+    container_name: payment_service
+    environment:
+     - RABBITMQ_HOST=rabbitMq

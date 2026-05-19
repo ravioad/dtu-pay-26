@@ -1,0 +1,9 @@
+services:
+  merchant_web_service:
+    build: .
+    image: merchant_web_service
+    container_name: merchant_web_service
+    ports:
+     - "8081:8081"
+    environment:
+     - RABBITMQ_HOST=rabbitMq

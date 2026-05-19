@@ -1,0 +1,81 @@
+services:
+   rabbitMq:
+      image: rabbitmq:management
+      container_name: rabbitMq_container
+      ports:
+      - "5672:5672"
+      - "15672:15672"
+      healthcheck:
+         test: rabbitmq-diagnostics check_port_connectivity
+         interval: 3s
+         timeout: 3s
+         retries: 30    
+
+   account_service:
+      image: account_service
+      container_name: account_service
+      environment:
+       - RABBITMQ_HOST=rabbitMq
+      depends_on: 
+         rabbitMq:
+            condition: service_healthy
+
+   token_service:
+      image: token_service
+      container_name: token_service
+      environment:
+       - RABBITMQ_HOST=rabbitMq
+      depends_on: 
+         rabbitMq:
+            condition: service_healthy
+
+   payment_service:
+      image: payment_service
+      container_name: payment_service
+      environment:
+       - RABBITMQ_HOST=rabbitMq
+      depends_on: 
+         rabbitMq:
+            condition: service_healthy
+
+   report_service:
+      image: report_service
+      container_name: report_service
+      environment:
+       - RABBITMQ_HOST=rabbitMq
+      depends_on: 
+         rabbitMq:
+            condition: service_healthy
+
+   customer_web_service:
+      image: customer_web_service
+      container_name: customer_web_service
+      ports:
+      - "8080:8080"
+      environment:
+       - RABBITMQ_HOST=rabbitMq
+      depends_on: 
+         rabbitMq:
+            condition: service_healthy
+
+   merchant_web_service:
+      image: merchant_web_service
+      container_name: merchant_web_service
+      ports:
+      - "8081:8081"
+      environment:
+       - RABBITMQ_HOST=rabbitMq
+      depends_on: 
+         rabbitMq:
+            condition: service_healthy
+
+   report_web_service:
+      image: report_web_service
+      container_name: report_web_service
+      ports:
+      - "8082:8082"
+      environment:
+       - RABBITMQ_HOST=rabbitMq
+      depends_on: 
+         rabbitMq:
+            condition: service_healthy

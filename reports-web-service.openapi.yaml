@@ -1,0 +1,91 @@
+openapi: 3.1.0
+info:
+  title: DTU Pay - Payment Service API
+  description: |
+    Payment Service API for the DTU Pay system. This service manages payment reports 
+    and provides aggregated payment information for managers.
+  version: 1.0.0
+  contact:
+    name: Group 3
+
+servers:
+  - url: http://localhost:8082
+    description: Local development server
+
+tags:
+  - name: Reports
+    description: Payment reporting operations
+
+paths:
+  /reports:
+    get:
+      tags:
+        - Reports
+      summary: Get payments report
+      description: Retrieves a comprehensive report of all payments in the system
+      operationId: getPaymentsReport
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerPaymentReport'
+              example:
+                payments:
+                  - customerId: "550e8400-e29b-41d4-a716-446655440000"
+                    merchantId: "660e8400-e29b-41d4-a716-446655440001"
+                    amount: 150
+                  - customerId: "550e8400-e29b-41d4-a716-446655440002"
+                    merchantId: "660e8400-e29b-41d4-a716-446655440003"
+                    amount: 250
+                totalAmount: 400
+                numberOfPayments: 2
+
+components:
+  schemas:
+    ManagerPaymentReport:
+      type: object
+      description: Report containing all payments with aggregated statistics
+      required:
+        - payments
+        - totalAmount
+        - numberOfPayments
+      properties:
+        payments:
+          type: array
+          description: List of all payments in the system
+          items:
+            $ref: '#/components/schemas/ManagerPayment'
+        totalAmount:
+          type: integer
+          description: Sum of all payment amounts
+          example: 1500
+        numberOfPayments:
+          type: integer
+          description: Total count of payments
+          example: 10
+
+    ManagerPayment:
+      type: object
+      description: Individual payment record for manager view
+      required:
+        - customerId
+        - merchantId
+        - amount
+      properties:
+        customerId:
+          type: string
+          description: Unique identifier of the customer
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        merchantId:
+          type: string
+          description: Unique identifier of the merchant
+          format: uuid
+          example: "660e8400-e29b-41d4-a716-446655440001"
+        amount:
+          type: integer
+          description: Payment amount
+          minimum: 1
+          example: 150

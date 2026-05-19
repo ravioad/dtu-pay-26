@@ -1,0 +1,7 @@
+services:
+  token_service:
+    build: .
+    image: token_service
+    container_name: token_service
+    environment:
+     - RABBITMQ_HOST=rabbitMq

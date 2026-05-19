@@ -1,0 +1,1 @@
+In development run RabbitMQ from here, i.e. `docker compose up -d`.
